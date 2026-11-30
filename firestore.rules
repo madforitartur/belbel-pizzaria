@@ -1,0 +1,53 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isStaff() {
+      return signedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid));
+    }
+
+    // Menu e informação pública: todos leem, só a equipa altera
+    match /settings/{id}   { allow read: if true; allow write: if isStaff(); }
+    match /catalog/{id}    { allow read: if true; allow write: if isStaff(); }
+    match /products/{id}   { allow read: if true; allow write: if isStaff(); }
+    match /promotions/{id} { allow read: if true; allow write: if isStaff(); }
+
+    // Ocupação das horas de recolha (apenas contagens, sem dados pessoais)
+    match /slots/{id} { allow read: if true; allow write: if false; }
+
+    // As encomendas só são escritas pelo servidor, que calcula preços e capacidade
+    match /orders/{id} {
+      allow read: if isStaff() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Cada pessoa pode saber se pertence à equipa; a lista é gerida na consola do Firebase
+    match /staff/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Opiniões: ficam escondidas até a equipa aprovar; uma por pessoa
+    match /reviews/{id} {
+      allow read: if resource.data.approved == true || isStaff()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if signedIn() && id == request.auth.uid
+        && request.resource.data.keys().hasOnly(['id', 'ownerUid', 'name', 'rating', 'text', 'approved', 'createdAt'])
+        && request.resource.data.id == id
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.approved == false
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 40
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 400
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.createdAt is int;
+      allow update, delete: if isStaff();
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
