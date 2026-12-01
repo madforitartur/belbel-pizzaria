@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { money } from '../../shared/format';
+import { imageFor, isExampleImage } from '../../shared/images';
 import type { Product } from '../../shared/types';
 import { Page } from '../ui/bits';
+import { ProductImage } from '../ui/ProductImage';
 import { useApp } from '../ui/store';
 
 export function fromPrice(p: Product): string {
@@ -15,6 +17,8 @@ export default function Menu() {
     .sort((a, b) => a.order - b.order)
     .map((c) => ({ ...c, products: data!.products.filter((p) => p.categoryId === c.id).sort((a, b) => Number(b.available) - Number(a.available) || a.name.localeCompare(b.name, 'pt')) }))
     .filter((c) => c.products.length);
+  const { sampleData } = data!.settings;
+  const illustrated = data!.products.some((p) => isExampleImage(imageFor(p, sampleData)));
   return (
     <Page title="Menu">
       <nav className="chips" aria-label="Categorias">
@@ -29,7 +33,7 @@ export default function Menu() {
             {c.products.map((p) => {
               const body = (
                 <>
-                  {p.image && <img src={p.image} alt="" loading="lazy" />}
+                  {imageFor(p, sampleData) && <ProductImage className="thumb" src={imageFor(p, sampleData)} alt="" />}
                   <span><strong>{p.name}</strong><small>{p.description}</small></span>
                   <span className="price">{p.available ? fromPrice(p) : 'Esgotado'}</span>
                 </>
@@ -40,6 +44,7 @@ export default function Menu() {
         </section>
       ))}
       {!categories.length && <p>O menu está a ser preparado.</p>}
+      {illustrated && <p className="footnote">Imagens ilustrativas.</p>}
     </Page>
   );
 }

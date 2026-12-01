@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { exampleImage, EXAMPLE_IMAGE_IDS, imageFor, isExampleImage, isUploadedImage } from '../../shared/images';
 import type { CatalogConfig, Product } from '../../shared/types';
 import { Choice, ErrorText, useAction } from '../ui/bits';
 import { useApp } from '../ui/store';
 import { fromPrice } from '../pages/Menu';
+import { ProductImage } from '../ui/ProductImage';
+import { ImageField } from './ImageField';
 import { Euro, Num, Text, slug } from './fields';
 
 export default function MenuAdmin() {
@@ -24,6 +27,9 @@ export default function MenuAdmin() {
           <ul className="admin-list">
             {products.filter((p) => p.categoryId === c.id).sort((a, b) => a.name.localeCompare(b.name, 'pt')).map((p) => (
               <li key={p.id}>
+                {imageFor(p, data!.settings.sampleData)
+                  ? <ProductImage className="thumb" src={imageFor(p, data!.settings.sampleData)} alt="" />
+                  : <span className="thumb no-thumb">Sem imagem</span>}
                 <span><strong>{p.name}</strong> <small>{fromPrice(p)}</small></span>
                 <label className="switch"><input type="checkbox" checked={p.available} onChange={(e) => action.run(() => backend.saveProduct({ ...p, available: e.target.checked }))} /> Disponível</label>
                 <button className="link" onClick={() => setEditing(p)}>Editar</button>
@@ -42,6 +48,11 @@ function ProductForm({ initial, close }: { initial: Product; close(): void }) {
   const { catalog } = data!;
   const action = useAction();
   const [p, setP] = useState(initial);
+  /** fotografia escolhida e ainda por guardar */
+  const [photo, setPhoto] = useState('');
+  const [preparing, setPreparing] = useState(false);
+  const current = p.id ? imageFor(p, data!.settings.sampleData) : p.image ?? '';
+  const example = EXAMPLE_IMAGE_IDS.includes(p.id) ? exampleImage(p.id) : '';
   const [allergens, setAllergens] = useState(initial.allergens.join(', '));
   const set = (patch: Partial<Product>) => setP((x) => ({ ...x, ...patch }));
 
@@ -50,18 +61,47 @@ function ProductForm({ initial, close }: { initial: Product; close(): void }) {
     if (p.name.trim().length < 2) return action.setError('Dê um nome ao produto.');
     if (p.kind === 'simple' && p.price === undefined) return action.setError('Indique o preço.');
     if (p.kind === 'pizza' && !Object.keys(p.sizePrices ?? {}).length) return action.setError('Indique o preço de pelo menos um tamanho.');
-    if (p.image && !p.image.startsWith('https://') && !p.image.startsWith('/')) return action.setError('A fotografia tem de ser um endereço que comece por https://.');
     const product: Product = {
       ...p, id: p.id || slug(p.name), name: p.name.trim(),
       allergens: allergens.split(',').map((a) => a.trim()).filter(Boolean),
       ...(p.kind === 'pizza' ? { price: undefined } : { sizePrices: undefined, ingredients: undefined, halfAllowed: undefined }),
     };
-    if (await action.run(() => backend.saveProduct(product))) close();
+    const saved = await action.run(async () => {
+      const uploaded = photo ? await backend.uploadImage(photo) : '';
+      try {
+        await backend.saveProduct(uploaded ? { ...product, image: uploaded } : product);
+      } catch (error) {
+        // não deixar fotografias órfãs quando o produto não chega a ser guardado
+        if (uploaded) await backend.deleteImage(uploaded).catch(() => {});
+        throw error;
+      }
+      const previous = initial.image ?? '';
+      if (isUploadedImage(previous) && (uploaded || product.image !== previous)) await backend.deleteImage(previous).catch(() => {});
+    });
+    if (saved) close();
+  }
+
+  async function removeProduct() {
+    if (!confirm(`Eliminar ${initial.name}?`)) return;
+    const removed = await action.run(async () => {
+      await backend.deleteProduct(initial.id);
+      await backend.deleteImage(initial.image ?? '').catch(() => {});
+    });
+    if (removed) close();
   }
 
   return (
     <form className="admin-page stack" onSubmit={submit} noValidate>
       <h1>{initial.id ? `Editar ${initial.name}` : 'Novo produto'}</h1>
+      <ImageField
+        src={photo || current}
+        pending={Boolean(photo)}
+        illustrative={!photo && isExampleImage(current)}
+        onSelect={setPhoto}
+        onBusy={setPreparing}
+        onRemove={() => { setPhoto(''); set({ image: '' }); }}
+        onUseExample={example && (photo || current !== example) ? () => { setPhoto(''); set({ image: example }); } : undefined}
+      />
       <Text label="Nome" value={p.name} onChange={(name) => set({ name })} />
       <Text label="Descrição" value={p.description} onChange={(description) => set({ description })} />
       <label className="field">Categoria
@@ -98,14 +138,13 @@ function ProductForm({ initial, close }: { initial: Product; close(): void }) {
         </>
       )}
       <Text label="Alergénios (separados por vírgulas)" value={allergens} onChange={setAllergens} />
-      <Text label="Fotografia (endereço https, opcional)" value={p.image ?? ''} onChange={(image) => set({ image: image.trim() || undefined })} />
       <Choice type="checkbox" name="featured" title="Destacar no ecrã inicial" checked={p.featured ?? false} onChange={(featured) => set({ featured })} />
       <Choice type="checkbox" name="available" title="Disponível para encomenda" checked={p.available} onChange={(available) => set({ available })} />
       <ErrorText>{action.error}</ErrorText>
       <div className="row">
-        <button className="button" disabled={action.busy}>Guardar produto</button>
+        <button className="button" disabled={action.busy || preparing}>{action.busy ? 'A guardar…' : 'Guardar produto'}</button>
         <button type="button" className="button button-quiet" onClick={close}>Voltar</button>
-        {initial.id && <button type="button" className="link danger" onClick={async () => { if (confirm(`Eliminar ${initial.name}?`) && await action.run(() => backend.deleteProduct(initial.id))) close(); }}>Eliminar produto</button>}
+        {initial.id && <button type="button" className="link danger" disabled={action.busy} onClick={removeProduct}>Eliminar produto</button>}
       </div>
     </form>
   );

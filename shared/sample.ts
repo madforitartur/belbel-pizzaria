@@ -1,3 +1,4 @@
+import { exampleImage } from './images.js';
 import type { StoreData, TimeWindow } from './types.js';
 
 const windows: TimeWindow[] = [{ open: '12:00', close: '14:30' }, { open: '18:00', close: '22:30' }];
@@ -60,7 +61,7 @@ export function sampleData(): StoreData {
       simple('agua', 'bebidas', 'Água 50 cl', 100),
       simple('refrigerante', 'bebidas', 'Refrigerante 33 cl', 150),
       simple('mousse', 'sobremesas', 'Mousse de chocolate', 250, 'Caseira', ['Leite', 'Ovos']),
-    ],
+    ].map((p) => ({ ...p, image: exampleImage(p.id) })),
     promotions: [{
       id: 'terca', title: 'Terça das pizzas', description: 'Todas as pizzas com 15% de desconto à terça-feira.',
       active: true, days: [2], categoryId: 'pizzas', percentOff: 15,
