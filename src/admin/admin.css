@@ -4,6 +4,14 @@
 .admin-page { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
 .admin-list li { display: flex; align-items: center; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--linha); }
 .admin-list li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.image-field .photo { width: 100%; max-width: 320px; height: auto; aspect-ratio: 4 / 3; border-radius: 12px; }
+.image-field .no-image { display: grid; place-items: center; width: 100%; max-width: 320px; aspect-ratio: 4 / 3; border: 2px dashed #a99c7c; border-radius: 12px; color: var(--suave); }
+.file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-button { position: relative; cursor: pointer; }
+.file-button:focus-within { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.admin-list .thumb { width: 56px; height: 56px; }
+.admin-list .no-thumb { display: grid; place-items: center; border: 2px dashed #a99c7c; font-size: .75rem; line-height: 1.1; text-align: center; color: var(--suave); }
+.admin-list li > span.thumb { flex: none; }
 .switch { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 .switch input { width: 20px; height: 20px; accent-color: var(--tinta); }
 details { margin: 12px 0; }

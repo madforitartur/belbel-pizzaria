@@ -30,6 +30,10 @@ export interface Backend {
   submitReview(review: Pick<Review, 'name' | 'rating' | 'text'>): Promise<void>;
   approveReview(id: string, approved: boolean): Promise<void>;
   deleteReview(id: string): Promise<void>;
+  /** guarda uma fotografia já reduzida e devolve a referência a colocar no produto */
+  uploadImage(dataUrl: string): Promise<string>;
+  loadImage(ref: string): Promise<string>;
+  deleteImage(ref: string): Promise<void>;
   saveProduct(product: Product): Promise<void>;
   deleteProduct(id: string): Promise<void>;
   saveCatalog(catalog: CatalogConfig): Promise<void>;

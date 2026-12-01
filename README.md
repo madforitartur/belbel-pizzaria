@@ -3,7 +3,7 @@
 PWA para encomendar antes de chegar e levantar no balcão, com área de gestão para a pizzaria.
 
 - **Cliente:** menu, pizzas personalizadas (tamanho, massa, ingredientes, extras, metade/metade), promoções por dia, carrinho, recolha imediata ou agendada, pagamento online ou no balcão, acompanhamento e repetição de pedidos.
-- **Pizzaria** (`/gestao`): encomendas em tempo real com alerta sonoro e talão, produtos e preços, promoções, horários e capacidade, opiniões.
+- **Pizzaria** (`/gestao`): encomendas em tempo real com alerta sonoro e talão, produtos, preços e fotografias, promoções, horários e capacidade, opiniões.
 - **Tecnologia:** React, TypeScript, Vite, Firebase (Auth e Firestore), funções do Vercel e Stripe Checkout.
 
 > Sem configuração, a aplicação arranca em **modo de demonstração**: os dados ficam no navegador e as encomendas **não chegam** à pizzaria.
@@ -52,6 +52,14 @@ O plano gratuito (Hobby) do Vercel destina-se a uso não comercial. Para a pizza
    `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`.
 4. No Vercel defina `STRIPE_SECRET_KEY` (`sk_test_…`), `STRIPE_WEBHOOK_SECRET` (`whsec_…`) e `APP_URL`; faça *Redeploy*.
 
+## Fotografias do menu
+
+- Em **Gestão > Menu > Editar**, use *Carregar fotografia* (no telemóvel pode usar a câmara ou a galeria) e depois *Guardar produto*.
+- A fotografia é recortada ao centro em 4:3 e reduzida no próprio dispositivo (até cerca de 180 KB).
+- É guardada na coleção `images` do Firestore, por isso **não é preciso o Firebase Storage** (que exige o plano Blaze). Cada fotografia conta para o espaço e para as leituras do Firestore.
+- Os 12 artigos de exemplo trazem ilustrações geradas por `scripts/gerar_imagens.py`, assinaladas como *imagem ilustrativa*. Substitua-as por fotografias reais antes de abrir ao público.
+- Depois de atualizar o código, **publique novamente** `firestore.rules` no Firebase.
+
 ## Como funciona
 
 | Pasta | Conteúdo |
@@ -87,5 +95,5 @@ O plano gratuito (Hobby) do Vercel destina-se a uso não comercial. Para a pizza
 
 - O aviso «encomenda pronta» só funciona com a aplicação aberta (sem notificações push).
 - Sem integração com POS, impressora de cozinha automática ou entregas ao domicílio.
-- Fotografias são indicadas por endereço `https` (sem carregamento de ficheiros).
+- As fotografias do separador *Espaço* ainda são indicadas por endereço `https`.
 - `npm audit` assinala `@grpc/grpc-js` através do SDK Firebase; esse código não é incluído na versão de navegador.

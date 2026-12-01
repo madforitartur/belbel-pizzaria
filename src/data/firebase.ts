@@ -5,9 +5,10 @@ import {
   signInWithPopup, signOut, type User as AuthUser,
 } from 'firebase/auth';
 import {
-  collection, deleteDoc, doc, getDoc, initializeFirestore, onSnapshot, persistentLocalCache,
+  collection, deleteDoc, doc, getDoc, getDocFromCache, initializeFirestore, onSnapshot, persistentLocalCache,
   persistentMultipleTabManager, query, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
+import { isUploadedImage } from '../../shared/images';
 import { sampleData } from '../../shared/sample';
 import { addDays, lisbonNow } from '../../shared/time';
 import type { CatalogConfig, Order, Product, Promotion, Review, StoreData, StoreSettings } from '../../shared/types';
@@ -151,6 +152,20 @@ export function firebaseBackend(config: FirebaseOptions): Backend {
     },
     approveReview: (id, approved) => updateDoc(doc(db, 'reviews', id), { approved }),
     deleteReview: (id) => deleteDoc(doc(db, 'reviews', id)),
+    async uploadImage(dataUrl) {
+      const target = doc(collection(db, 'images'));
+      await setDoc(target, { data: dataUrl, createdAt: Date.now() });
+      return `img:${target.id}`;
+    },
+    async loadImage(ref) {
+      const source = doc(db, 'images', ref.slice(4));
+      // ler primeiro da memória do dispositivo poupa leituras e funciona sem rede
+      const cached = await getDocFromCache(source).catch(() => null);
+      const data = (cached?.exists() ? cached : await getDoc(source)).data()?.data;
+      if (typeof data !== 'string' || !data.startsWith('data:image/')) throw new Error('Fotografia não encontrada.');
+      return data;
+    },
+    async deleteImage(ref) { if (isUploadedImage(ref)) await deleteDoc(doc(db, 'images', ref.slice(4))); },
     saveProduct: (p) => setDoc(doc(db, 'products', p.id), clean(p)),
     deleteProduct: (id) => deleteDoc(doc(db, 'products', id)),
     saveCatalog: (c) => setDoc(doc(db, 'catalog', 'config'), clean(c)),

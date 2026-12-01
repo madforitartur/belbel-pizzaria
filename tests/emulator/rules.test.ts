@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
@@ -37,6 +37,18 @@ describe('regras do Firestore', () => {
   it('ninguém se torna equipa pela aplicação', async () => {
     await assertFails(setDoc(doc(user('rui'), 'staff/rui'), {}));
     await assertFails(setDoc(doc(user('chefe', 'anonymous'), 'products/agua'), { price: 1 }));
+  });
+  it('fotografias: leitura pública, envio só pela equipa e com limites', async () => {
+    const photo = (data: string) => ({ data, createdAt: 1 });
+    const valid = `data:image/webp;base64,${'A'.repeat(200_000)}`;
+    await assertFails(setDoc(doc(user('ana'), 'images/a'), photo(valid)));
+    await assertSucceeds(setDoc(doc(user('chefe'), 'images/a'), photo(valid)));
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), 'images/a')));
+    await assertFails(getDocs(collection(user('ana'), 'images')));
+    await assertFails(updateDoc(doc(user('chefe'), 'images/a'), { data: valid }));
+    await assertFails(setDoc(doc(user('chefe'), 'images/b'), photo(`data:image/svg+xml;base64,AAAA`)));
+    await assertFails(setDoc(doc(user('chefe'), 'images/c'), photo(`data:image/jpeg;base64,${'A'.repeat(260_000)}`)));
+    await assertSucceeds(deleteDoc(doc(user('chefe'), 'images/a')));
   });
   it('opiniões entram por aprovar', async () => {
     await assertFails(setDoc(doc(user('ana'), 'reviews/ana'), { ...review('ana'), approved: true }));

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { money } from '../../shared/format';
+import { imageFor, isExampleImage } from '../../shared/images';
 import { priceLine } from '../../shared/pricing';
 import { lisbonNow } from '../../shared/time';
 import type { CartLine, Half, Product } from '../../shared/types';
 import { Choice, Page, Stepper } from '../ui/bits';
+import { ProductImage } from '../ui/ProductImage';
 import { useApp } from '../ui/store';
 
 export default function ProductPage() {
@@ -31,6 +33,7 @@ function Customize({ product, editing }: { product: Product; editing?: CartLine 
   const [quantity, setQuantity] = useState(editing?.quantity ?? 1);
   const [note, setNote] = useState(editing?.note ?? '');
   const isPizza = product.kind === 'pizza';
+  const image = imageFor(product, data!.settings.sampleData);
   const others = data!.products.filter((p) => p.kind === 'pizza' && p.available && p.halfAllowed && p.sizePrices?.[sizeId ?? ''] !== undefined);
 
   const line: CartLine = {
@@ -65,7 +68,12 @@ function Customize({ product, editing }: { product: Product; editing?: CartLine 
 
   return (
     <Page title={product.name}>
-      {product.image && <img className="product-photo" src={product.image} alt={product.name} />}
+      {image && (
+        <figure className="product-photo">
+          <ProductImage src={image} alt={product.name} />
+          {isExampleImage(image) && <figcaption className="muted">Imagem ilustrativa.</figcaption>}
+        </figure>
+      )}
       {product.description && <p>{product.description}</p>}
       <p className="muted">
         {product.allergens.length ? `Alergénios: ${product.allergens.join(', ')}.` : 'Sem alergénios indicados.'} Em caso de alergia, confirme com a pizzaria.

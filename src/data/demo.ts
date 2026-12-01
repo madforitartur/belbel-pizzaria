@@ -1,8 +1,9 @@
+import { isUploadedImage } from '../../shared/images';
 import { ACTIVE, applyPayment, applyTransition, buildOrder } from '../../shared/order';
 import { sampleData } from '../../shared/sample';
 import { OrderError, type Order, type Review, type StoreData } from '../../shared/types';
 import type { Backend, User } from './backend';
-import { load, save } from './storage';
+import { load, newId, save } from './storage';
 
 interface DemoState {
   data: StoreData;
@@ -12,6 +13,7 @@ interface DemoState {
 }
 
 const KEY = 'belbel-demo-v1';
+const IMAGE_KEY = 'belbel-demo-';
 const guest: User = { uid: 'demo', anonymous: true, email: '', name: '', staff: true };
 
 /** Modo de demonstração: tudo fica neste navegador e nada chega à pizzaria. */
@@ -84,6 +86,18 @@ export function demoBackend(): Backend {
     },
     async approveReview(id, approved) { change((s) => { s.reviews = s.reviews.map((r) => (r.id === id ? { ...r, approved } : r)); }); },
     async deleteReview(id) { change((s) => { s.reviews = s.reviews.filter((r) => r.id !== id); }); },
+    async uploadImage(dataUrl) {
+      const ref = `img:${newId()}`;
+      try { localStorage.setItem(IMAGE_KEY + ref, dataUrl); }
+      catch { throw new OrderError('O navegador não tem espaço para mais fotografias na demonstração.'); }
+      return ref;
+    },
+    async loadImage(ref) {
+      const found = localStorage.getItem(IMAGE_KEY + ref);
+      if (!found) throw new OrderError('Fotografia não encontrada.');
+      return found;
+    },
+    async deleteImage(ref) { if (isUploadedImage(ref)) localStorage.removeItem(IMAGE_KEY + ref); },
     async saveProduct(p) { change((s) => { s.data.products = upsert(s.data.products, p); }); },
     async deleteProduct(id) { change((s) => { s.data.products = s.data.products.filter((p) => p.id !== id); }); },
     async saveCatalog(catalog) { change((s) => { s.data.catalog = catalog; }); },

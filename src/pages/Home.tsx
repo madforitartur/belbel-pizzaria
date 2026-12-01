@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
+import { imageFor, isExampleImage } from '../../shared/images';
 import { bestPromotion } from '../../shared/pricing';
 import { asapSlot, lisbonNow, openState } from '../../shared/time';
 import logo from '../assets/logo.webp';
 import { ClientsIcon, DishesIcon, PlaceIcon, SpecialDaysIcon } from '../ui/icons';
 import { useApp, useNow } from '../ui/store';
 import { InstallPrompt } from '../ui/Install';
+import { ProductImage } from '../ui/ProductImage';
 import { fromPrice } from './Menu';
 
 const shortcuts = [
@@ -60,6 +62,7 @@ export default function Home() {
               {featured.map((p) => (
                 <li key={p.id}>
                   <Link to={`/produto/${p.id}`}>
+                    {imageFor(p, settings.sampleData) && <ProductImage className="thumb" src={imageFor(p, settings.sampleData)} alt="" />}
                     <span><strong>{p.name}</strong><small>{p.description}</small></span>
                     <span className="price">{fromPrice(p)}</span>
                   </Link>
@@ -68,7 +71,10 @@ export default function Home() {
             </ul>
           </section>
         )}
-        <p className="footnote"><Link to="/privacidade">Privacidade</Link></p>
+        <p className="footnote">
+          {featured.some((p) => isExampleImage(imageFor(p, settings.sampleData))) && <>Imagens ilustrativas. </>}
+          <Link to="/privacidade">Privacidade</Link>
+        </p>
       </div>
     </>
   );

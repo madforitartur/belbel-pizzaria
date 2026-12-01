@@ -14,6 +14,19 @@ service cloud.firestore {
     match /products/{id}   { allow read: if true; allow write: if isStaff(); }
     match /promotions/{id} { allow read: if true; allow write: if isStaff(); }
 
+    // Fotografias dos produtos, já reduzidas no dispositivo; cada documento é imutável
+    match /images/{id} {
+      allow get: if true;
+      allow list: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['data', 'createdAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 250000
+        && request.resource.data.data.matches('^data:image/(webp|jpeg);base64,.*');
+      allow delete: if isStaff();
+      allow update: if false;
+    }
+
     // Ocupação das horas de recolha (apenas contagens, sem dados pessoais)
     match /slots/{id} { allow read: if true; allow write: if false; }
 
